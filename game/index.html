@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saltmarsh Bells — a maze of fog and signal bells</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0b1620 radial-gradient(1200px 700px at 30% 0%, #17384a 0%, #0b1620 60%);
+    color: #e8f1e9; font-family: Georgia, 'Times New Roman', serif;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  #frame { width: 1280px; height: 720px; position: relative; flex: none; }
+  header {
+    height: 64px; display: flex; align-items: center; gap: 18px; padding: 0 20px;
+    background: linear-gradient(180deg, #14303f, #0e2431); border-bottom: 3px solid #c9a227;
+  }
+  header h1 { font-size: 27px; letter-spacing: 1px; color: #f4d35e; white-space: nowrap; }
+  header h1 small { display: block; font-size: 12px; color: #9fc5b8; letter-spacing: 3px; }
+  .stat { text-align: center; min-width: 92px; }
+  .stat b { display: block; font-size: 24px; font-family: 'Courier New', monospace; color: #ffffff; }
+  .stat span { font-size: 11px; letter-spacing: 2px; color: #9fc5b8; text-transform: uppercase; }
+  .stat.warn b { color: #ffb703; }
+  #bells { font-size: 26px; letter-spacing: 4px; color: #5b7268; }
+  #bells .lit { color: #ffd60a; text-shadow: 0 0 12px #ffd60a; }
+  main { display: flex; height: 656px; }
+  #stage { position: relative; width: 928px; height: 656px; background: #071018; }
+  #view { display: block; width: 928px; height: 656px; }
+  aside {
+    width: 352px; padding: 16px 18px; background: linear-gradient(180deg, #102a38, #0b1e29);
+    border-left: 2px solid #26536b; display: flex; flex-direction: column; gap: 12px;
+  }
+  aside h2 { font-size: 15px; letter-spacing: 3px; color: #f4d35e; text-transform: uppercase; }
+  #map { width: 316px; height: 252px; background: #08141d; border: 2px solid #c9a227; border-radius: 6px; }
+  #objective { font-size: 17px; line-height: 1.45; color: #dcefe2; min-height: 74px; }
+  #objective b { color: #ffd60a; }
+  .legend { font-size: 14px; line-height: 1.9; color: #b9d6c9; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  #staminaWrap { height: 12px; background: #0a1a24; border: 1px solid #3d6a80; border-radius: 6px; overflow: hidden; }
+  #stamina { height: 100%; width: 100%; background: linear-gradient(90deg, #2a9d8f, #8ecae6); }
+  .keys { font-size: 13.5px; line-height: 1.75; color: #8fb8a8; }
+  .keys b { color: #e8f1e9; font-family: 'Courier New', monospace; }
+  #toast {
+    position: absolute; left: 50%; top: 84px; transform: translateX(-50%);
+    background: rgba(7, 24, 33, 0.92); border: 2px solid #c9a227; border-radius: 10px;
+    padding: 12px 26px; font-size: 22px; color: #ffe9a3; opacity: 0; transition: opacity 0.35s;
+    pointer-events: none; white-space: nowrap; z-index: 5;
+  }
+  .overlay {
+    position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; text-align: center;
+    background: rgba(5, 15, 22, 0.78); padding: 40px;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h2 { font-size: 54px; color: #f4d35e; letter-spacing: 2px; text-shadow: 0 3px 18px #000; }
+  .overlay p { font-size: 19px; line-height: 1.6; max-width: 760px; color: #dcefe2; }
+  .overlay .big { font-size: 30px; font-family: 'Courier New', monospace; color: #ffffff; }
+  button {
+    font-family: inherit; font-size: 22px; padding: 13px 42px; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(180deg, #e9c46a, #c9a227); color: #231a02; border: 2px solid #ffe9a3;
+    font-weight: bold; letter-spacing: 1px;
+  }
+  button:hover { filter: brightness(1.12); }
+</style>
+</head>
+<body>
+<div id="frame">
+  <header>
+    <h1>SALTMARSH BELLS<small>A MAZE OF FOG &amp; SIGNAL BELLS</small></h1>
+    <div class="stat"><b id="hudLevel">1 / 3</b><span>Marsh</span></div>
+    <div class="stat"><b id="hudTime">0:00.0</b><span>Time</span></div>
+    <div class="stat"><b id="hudSteps">0</b><span>Steps</span></div>
+    <div class="stat warn"><b id="hudWrong">0</b><span>Dead ends</span></div>
+    <div class="stat"><b id="hudScore">0</b><span>Score</span></div>
+    <div class="stat"><b id="bells">&#128276;&#128276;&#128276;</b><span>Signal bells</span></div>
+  </header>
+  <main>
+    <section id="stage">
+      <canvas id="view" width="928" height="656"></canvas>
+      <div id="toast"></div>
+      <div class="overlay" id="startScreen">
+        <h2>Saltmarsh Bells</h2>
+        <p>The fog has swallowed the causeway home. Ring every <b>signal bell</b> hidden in the
+           reed maze and the tide gate will open &mdash; but each dead end hides sucking mire that
+           steals your time, and your chart only fills where your lantern has been.</p>
+        <p><b>WASD / arrows</b> walk &nbsp;&middot;&nbsp; <b>Shift</b> hurry &nbsp;&middot;&nbsp;
+           <b>Click</b> a corridor to walk there &nbsp;&middot;&nbsp; <b>Space</b> chalk mark<br>
+           <b>P</b> pause &nbsp;&middot;&nbsp; <b>R</b> restart marsh &nbsp;&middot;&nbsp; <b>M</b> sound</p>
+        <button id="startBtn">Light the lantern</button>
+      </div>
+      <div class="overlay" id="endScreen" hidden>
+        <h2 id="endTitle">The tide gate opens</h2>
+        <p class="big" id="endStats"></p>
+        <p id="endNote"></p>
+        <button id="nextBtn">Onward</button>
+      </div>
+    </section>
+    <aside>
+      <h2>Your chart &mdash; fills as you explore</h2>
+      <canvas id="map" width="316" height="252"></canvas>
+      <p id="objective"></p>
+      <div>
+        <h2>Lantern stamina</h2>
+        <div id="staminaWrap"><div id="stamina"></div></div>
+      </div>
+      <div class="legend">
+        <span class="dot" style="background:#ffd60a"></span>signal bell to ring<br>
+        <span class="dot" style="background:#06d6a0"></span>tide gate (the way out)<br>
+        <span class="dot" style="background:#ef476f"></span>you, with the lantern<br>
+        <span class="dot" style="background:#8ecae6"></span>chalk mark you dropped
+      </div>
+      <p class="keys"><b>WASD</b> walk &middot; <b>Shift</b> hurry &middot; <b>Click</b> walk there<br>
+      <b>Space</b> chalk &middot; <b>P</b> pause &middot; <b>R</b> restart &middot; <b>M</b> sound</p>
+    </aside>
+  </main>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
